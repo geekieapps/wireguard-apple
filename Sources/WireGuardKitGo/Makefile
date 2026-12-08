@@ -37,10 +37,12 @@ REAL_GOROOT := $(shell GOTOOLCHAIN=local go env GOROOT 2>/dev/null)
 # The patched GOROOT copy is stamped with the Go version, so upgrading Go re-copies and re-patches
 # it. With a plain stamp, a build folder from the previous Go kept its old standard library and the
 # new compiler failed against it (e.g. "package crypto/mldsa is not in std").
+# The runtime patches are prerequisites too, so adding or changing one re-copies and re-patches it
+# as well. Without that, an existing build folder kept building with the old set of patches.
 REAL_GOVERSION := $(shell GOTOOLCHAIN=local go env GOVERSION 2>/dev/null)
 export GOROOT := $(BUILDDIR)/goroot
 GOROOT_STAMP := $(GOROOT)/.prepared-$(REAL_GOVERSION)
-$(GOROOT_STAMP):
+$(GOROOT_STAMP): $(wildcard goruntime-*.diff)
 	[ -n "$(REAL_GOROOT)" ]
 	mkdir -p "$(GOROOT)"
 	rsync -a --delete --exclude=pkg/obj/go-build "$(REAL_GOROOT)/" "$(GOROOT)/"
